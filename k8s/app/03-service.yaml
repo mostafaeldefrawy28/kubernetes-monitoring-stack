@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: observability-demo
+  namespace: demo
+  labels:
+    app: observability-demo
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/path: /metrics
+    prometheus.io/port: "5000"
+spec:
+  type: ClusterIP
+  selector:
+    app: observability-demo
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
