@@ -6,14 +6,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-RUN useradd --create-home --shell /usr/sbin/nologin appuser
+RUN useradd --uid 10001 --user-group --create-home --shell /usr/sbin/nologin appuser
 
 COPY app/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app/ .
 
-USER appuser
+USER 10001:10001
 
 EXPOSE 5000
 

@@ -206,7 +206,7 @@ If using Ingress:
 
 ```bash
 echo "127.0.0.1 demo.local" | sudo tee -a /etc/hosts
-curl http://demo.local:8080/health   # Kind
+curl http://demo.local:18080/health  # Kind
 curl http://demo.local/health        # Minikube, depending on ingress IP
 ```
 
