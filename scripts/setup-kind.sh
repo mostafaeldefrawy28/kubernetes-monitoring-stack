@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if ! command -v kind >/dev/null 2>&1 && [[ -x /tmp/kind ]]; then
+  PATH="/tmp:$PATH"
+fi
+
 CLUSTER_NAME="${CLUSTER_NAME:-observability-lab}"
 
 if kind get clusters | grep -qx "$CLUSTER_NAME"; then
