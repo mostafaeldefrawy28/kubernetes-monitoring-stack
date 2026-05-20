@@ -108,6 +108,7 @@ spec:
       containers:
         - name: fluent-bit
           image: fluent/fluent-bit:3.1.9
+          imagePullPolicy: IfNotPresent
           resources:
             requests:
               cpu: 50m

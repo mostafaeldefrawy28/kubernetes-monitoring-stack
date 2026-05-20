@@ -22,4 +22,11 @@ kubectl rollout status deployment/ingress-nginx-controller \
   --namespace ingress-nginx \
   --timeout=180s
 
+echo "Installing Metrics Server for HPA metrics..."
+kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+kubectl -n kube-system patch deployment metrics-server --type='strategic' -p='{"spec":{"template":{"spec":{"containers":[{"name":"metrics-server","args":["--cert-dir=/tmp","--secure-port=10250","--kubelet-preferred-address-types=InternalIP,ExternalIP,Hostname","--kubelet-use-node-status-port","--metric-resolution=15s","--kubelet-insecure-tls"]}]}}}}'
+kubectl rollout status deployment/metrics-server \
+  --namespace kube-system \
+  --timeout=180s
+
 echo "Kind environment is ready."
