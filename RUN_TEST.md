@@ -128,7 +128,7 @@ Grafana login:
 
 ```text
 Username: admin
-Password: admin
+Password: (from the grafana-admin Secret — see README)
 ```
 
 ## 6. Test the Demo Application
