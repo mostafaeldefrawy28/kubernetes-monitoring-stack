@@ -1,6 +1,6 @@
-# How to Run, Test, and Upload This Project to GitLab
+# How to Run, Test, and Upload This Project to GitHub
 
-This guide explains how to run the full Kubernetes Monitoring Stack locally, test every major component, simulate incidents, and upload the project to GitLab.
+This guide explains how to run the full Kubernetes Monitoring Stack locally, test every major component, simulate incidents, and upload the project to GitHub.
 
 ## 1. Prerequisites
 
@@ -363,7 +363,7 @@ Expected result:
 
 ## 12. Local Validation Before Uploading
 
-Run these checks before pushing to GitLab:
+Run these checks before pushing to GitHub (CI runs the same checks):
 
 ```bash
 python3 -m py_compile app/app.py
@@ -410,154 +410,30 @@ Delete Minikube cluster:
 minikube delete
 ```
 
-## 14. Upload the Project to GitLab
+## 14. Upload the Project to GitHub
 
-### Step 1: Create a GitLab Project
-
-In GitLab:
-
-1. Go to GitLab
-2. Click `New project`
-3. Choose `Create blank project`
-4. Project name: `kubernetes-monitoring-stack`
-5. Visibility: Public or Private
-6. Do not initialize with README because this repo already has one
-7. Click `Create project`
-
-### Step 2: Initialize Git Locally
-
-From the project folder:
+Create an empty repository named `kubernetes-monitoring-stack` on GitHub (no README, license, or .gitignore initialization, this repo already has them), then:
 
 ```bash
-cd "Kubernetes Monitoring Stack"
-git init
-git status
-```
-
-Set your identity if needed:
-
-```bash
-git config user.name "Your Name"
-git config user.email "your-email@example.com"
-```
-
-### Step 3: Add and Commit Files
-
-```bash
-git add .
-git status
-git commit -m "Initial Kubernetes observability stack project"
-```
-
-### Step 4: Add GitLab Remote
-
-Replace `YOUR_USERNAME` with your GitLab username or group name:
-
-```bash
-git remote add origin https://gitlab.com/YOUR_USERNAME/kubernetes-monitoring-stack.git
+git remote add origin https://github.com/mostafaeldefrawy28/kubernetes-monitoring-stack.git
 git branch -M main
-```
-
-Verify remote:
-
-```bash
-git remote -v
-```
-
-### Step 5: Push to GitLab
-
-```bash
 git push -u origin main
 ```
 
-If GitLab asks for a password, use a GitLab Personal Access Token instead of your account password.
-
-Create a token:
-
-```text
-GitLab -> User Settings -> Access Tokens -> Add new token
-Scopes: read_repository, write_repository
-```
-
-Then push again:
+Or with the GitHub CLI:
 
 ```bash
-git push -u origin main
+gh repo create mostafaeldefrawy28/kubernetes-monitoring-stack --public --source=. --remote=origin --push
 ```
 
-## 15. Optional: Upload with GitLab CLI
-
-Install and authenticate `glab`:
-
-```bash
-glab auth login
-```
-
-Create the repository and push:
-
-```bash
-git init
-git add .
-git commit -m "Initial Kubernetes observability stack project"
-glab repo create kubernetes-monitoring-stack --private --source=. --remote=origin --push
-```
-
-Use `--public` instead of `--private` if you want a public portfolio repository.
-
-## 16. Recommended GitLab Repository Description
+## 15. Recommended Repository Description
 
 ```text
 Production-like local Kubernetes observability lab using Prometheus, Grafana, Alertmanager, Elasticsearch, Logstash, Kibana, Fluent Bit, Docker, and Kind/Minikube.
 ```
 
-## 17. Recommended GitLab Topics
+## 16. Recommended Topics
 
 ```text
-kubernetes
-devops
-observability
-prometheus
-grafana
-alertmanager
-elk
-elasticsearch
-kibana
-fluent-bit
-docker
-kind
-minikube
-```
-
-## 18. What to Show in an Interview
-
-Show these files first:
-
-```text
-README.md
-app/app.py
-docker/Dockerfile
-k8s/app/02-deployment.yaml
-k8s/monitoring/02-prometheus-config.yaml
-k8s/alerting/01-prometheus-alert-rules.yaml
-k8s/logging/04-fluent-bit.yaml
-dashboards/kubernetes-observability-dashboard.json
-```
-
-Then demonstrate:
-
-```bash
-kubectl get pods -n demo
-kubectl get pods -n observability
-curl http://localhost:5000/health
-curl http://localhost:5000/metrics
-./scripts/simulate-incident.sh errors
-```
-
-Explain the flow:
-
-```text
-Application metrics go to Prometheus.
-Prometheus powers Grafana dashboards and sends alerts to Alertmanager.
-Container logs go through Fluent Bit and Logstash into Elasticsearch.
-Kibana is used to search logs during incidents.
+kubernetes devops observability prometheus grafana alertmanager elk elasticsearch kibana fluent-bit docker kind minikube
 ```

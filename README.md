@@ -1,5 +1,7 @@
 # Kubernetes Monitoring Stack - Prometheus, Grafana & ELK
 
+[![CI](https://github.com/mostafaeldefrawy28/kubernetes-monitoring-stack/actions/workflows/ci.yml/badge.svg)](https://github.com/mostafaeldefrawy28/kubernetes-monitoring-stack/actions/workflows/ci.yml)
+
 Hands-on DevOps portfolio project for building a local Kubernetes observability platform with metrics, dashboards, centralized logs, and alerting.
 
 ## Project Overview
@@ -124,7 +126,7 @@ Disk:   15 GB free
 ### Option A: Kind
 
 ```bash
-cd "Kubernetes Monitoring Stack"
+cd kubernetes-monitoring-stack
 ./scripts/setup-kind.sh
 ```
 
@@ -133,7 +135,7 @@ This creates a Kind cluster named `observability-lab` and installs the NGINX Ing
 ### Option B: Minikube
 
 ```bash
-cd "Kubernetes Monitoring Stack"
+cd kubernetes-monitoring-stack
 ./scripts/setup-minikube.sh
 ```
 
@@ -201,6 +203,8 @@ Open:
 | Grafana | http://localhost:3000 | `admin` / `admin` |
 | Alertmanager | http://localhost:9093 | none |
 | Kibana | http://localhost:5601 | none |
+
+> Grafana ships with the lab default `admin` / `admin`. Change it before exposing Grafana beyond your own machine.
 
 If using Ingress:
 
@@ -536,6 +540,19 @@ kubectl logs -n observability ds/fluent-bit
 kubectl logs -n observability deploy/logstash
 kubectl exec -n observability statefulset/elasticsearch -- curl -s localhost:9200/_cat/indices
 ```
+
+## Validation / CI
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request: the Flask app compiles, the dashboard JSON is valid, shell scripts parse, all Kubernetes YAML parses, every Kustomize overlay renders, and the demo image builds. The same checks locally:
+
+```bash
+python3 -m py_compile app/app.py
+python3 -m json.tool dashboards/kubernetes-observability-dashboard.json >/dev/null
+bash -n scripts/*.sh
+for d in app alerting monitoring logging; do kubectl kustomize "k8s/$d" >/dev/null; done
+```
+
+See [RUN_TEST.md](RUN_TEST.md) for the full run/test guide.
 
 ## Cleanup
 

@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Python app compiles
+        run: python3 -m py_compile app/app.py
+
+      - name: Dashboard JSON is valid
+        run: python3 -m json.tool dashboards/kubernetes-observability-dashboard.json > /dev/null
+
+      - name: Shell scripts parse
+        run: bash -n scripts/*.sh
+
+      - name: Kubernetes YAML parses
+        run: |
+          pip install --quiet pyyaml
+          python3 - <<'PY'
+          import glob, yaml
+          files = sorted(glob.glob("k8s/**/*.yaml", recursive=True))
+          for f in files:
+              list(yaml.safe_load_all(open(f)))
+          print(f"{len(files)} YAML files OK")
+          PY
+
+      - uses: azure/setup-kubectl@v4
+
+      - name: Kustomize overlays render
+        run: |
+          for d in app alerting monitoring logging; do
+            echo "== k8s/$d"
+            kubectl kustomize "k8s/$d" > /dev/null
+          done
+
+      - name: Demo image builds
+        run: docker build -f docker/Dockerfile -t observability-demo:ci .

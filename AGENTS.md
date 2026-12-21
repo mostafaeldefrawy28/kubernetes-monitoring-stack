@@ -4,13 +4,13 @@
 
 Kubernetes Monitoring Stack: a Flask demo app (`app/app.py`, port 5000) deployed to a local kind or minikube cluster and observed with Prometheus, Grafana, Alertmanager and an ELK logging path. Everything is plain YAML with Kustomize: `k8s/app`, `k8s/monitoring`, `k8s/alerting`, `k8s/logging`, each with its own `kustomization.yaml`, plus `k8s/kind-config.yaml`. The Grafana dashboard is a single JSON file at `dashboards/kubernetes-observability-dashboard.json`. The shell scripts in `scripts/` are the whole workflow: build the image, deploy, verify, generate traffic, simulate an incident, port-forward, clean up.
 
-There is no CI configuration in this repository. Validation is the scripts plus your own reading of the rendered manifests.
+CI is GitHub Actions (`.github/workflows/ci.yml`): app compile, dashboard JSON, shell syntax, YAML parse, Kustomize render for all four overlays, and the demo image build. It does not deploy to a cluster; runtime validation is still the scripts.
 
 ## Hard rules
 
 - Do not commit a kubeconfig, a Secret with real values, or a token. `scripts/setup-kind.sh` and `setup-minikube.sh` create local clusters; nothing they produce belongs in Git.
 - Do not run `scripts/cleanup.sh` or `kubectl delete namespace` against a cluster that has data you did not create. It removes the namespaces this project deploys into.
-- `scripts/deploy.sh` is the only supported apply path: it applies `k8s/app`, `k8s/alerting` and `k8s/monitoring` with `kubectl apply -k` and then waits on rollout. Do not hand-apply individual files out of order.
+- `scripts/deploy.sh` is the only supported apply path: it applies `k8s/app`, `k8s/alerting` and `k8s/monitoring` with `kubectl apply -k`, waits on rollout, then applies the `k8s/logging` files one by one (Elasticsearch first, waiting for it before Logstash/Kibana/Fluent Bit). Do not hand-apply individual files out of order.
 - Keep the manifests Kustomize-first. A new loose YAML at the repo root or inside a directory without a `kustomization.yaml` entry is invisible to `deploy.sh` and therefore dead.
 - The dashboard JSON stays valid JSON and keeps its panel `expr` values pointing at metrics Prometheus actually scrapes (the app exposes `prometheus.io/scrape` and `prometheus.io/port` annotations on its Service).
 - Alert rules in `k8s/alerting/01-prometheus-alert-rules.yaml` must reference real metrics and a real `alertmanager` endpoint.
