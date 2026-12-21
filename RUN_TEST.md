@@ -190,7 +190,7 @@ http://localhost:3000
 Login with:
 
 ```text
-admin / admin
+admin / password in the grafana-admin Secret
 ```
 
 Check:
