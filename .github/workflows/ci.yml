@@ -39,7 +39,7 @@ jobs:
           print(f"{len(files)} YAML files OK")
           PY
 
-      - uses: azure/setup-kubectl@v4
+      - uses: azure/setup-kubectl@v5
 
       - name: Kustomize overlays render
         run: |
