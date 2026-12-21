@@ -16,7 +16,7 @@ cat <<MSG
 Port forwards are running:
   Demo app:     http://localhost:5000
   Prometheus:   http://localhost:9090
-  Grafana:      http://localhost:3000  admin/admin
+  Grafana:      http://localhost:3000  admin / password in the grafana-admin Secret
   Alertmanager: http://localhost:9093
   Kibana:       http://localhost:5601
 
