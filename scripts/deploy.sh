@@ -17,6 +17,13 @@ rollout() {
 
 kubectl apply -k k8s/app
 kubectl apply -k k8s/alerting
+kubectl apply -f k8s/monitoring/00-namespace.yaml
+if ! kubectl get secret grafana-admin -n observability >/dev/null 2>&1; then
+  kubectl create secret generic grafana-admin -n observability \
+    --from-literal=password="${GRAFANA_ADMIN_PASSWORD:-$(openssl rand -base64 18)}"
+  echo "Created grafana-admin Secret. Retrieve the password with:"
+  echo "kubectl get secret grafana-admin -n observability -o jsonpath='{.data.password}' | base64 -d; echo"
+fi
 kubectl apply -k k8s/monitoring
 
 rollout deployment/observability-demo demo "$APP_TIMEOUT"
