@@ -200,11 +200,11 @@ Open:
 | --- | --- | --- |
 | Demo app | http://localhost:5000 | none |
 | Prometheus | http://localhost:9090 | none |
-| Grafana | http://localhost:3000 | `admin` / `admin` |
+| Grafana | http://localhost:3000 | `admin` / password from the `grafana-admin` Secret (created by `scripts/deploy.sh`; set `GRAFANA_ADMIN_PASSWORD` before first deploy to choose it, or retrieve it with kubectl) |
 | Alertmanager | http://localhost:9093 | none |
 | Kibana | http://localhost:5601 | none |
 
-> Grafana ships with the lab default `admin` / `admin`. Change it before exposing Grafana beyond your own machine.
+> Grafana's admin password is stored in the `grafana-admin` Secret created by `scripts/deploy.sh` on first deploy. Set `GRAFANA_ADMIN_PASSWORD` before first deploy to choose it, or retrieve it with `kubectl get secret grafana-admin -n observability -o jsonpath='{.data.password}' | base64 -d`. Keep it private before exposing Grafana beyond your own machine.
 
 If using Ingress:
 
