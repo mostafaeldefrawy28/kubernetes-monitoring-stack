@@ -26,11 +26,15 @@ jobs:
         run: python3 -m json.tool dashboards/kubernetes-observability-dashboard.json > /dev/null
 
       - name: Shell scripts parse
-        run: bash -n scripts/*.sh
+        run: |
+          for script in scripts/*.sh; do bash -n "$script" || exit $?; done
+
+      - name: ShellCheck
+        run: shellcheck scripts/*.sh
 
       - name: Kubernetes YAML parses
         run: |
-          pip install --quiet pyyaml
+          python3 -m pip install --quiet -r requirements-ci.txt
           python3 - <<'PY'
           import glob, yaml
           files = sorted(glob.glob("k8s/**/*.yaml", recursive=True))

@@ -32,7 +32,7 @@ case "$SCENARIO" in
     echo "Generated memory pressure."
     ;;
   errors)
-    for i in $(seq 1 80); do
+    for ((i = 0; i < 80; i++)); do
       curl -s "$BASE_URL/error?status=500&type=incident-simulation" >/dev/null || true
       sleep 0.1
     done
