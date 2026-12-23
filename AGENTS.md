@@ -10,7 +10,7 @@ CI is GitHub Actions (`.github/workflows/ci.yml`): app compile, dashboard JSON, 
 
 - Do not commit a kubeconfig, a Secret with real values, or a token. `scripts/setup-kind.sh` and `setup-minikube.sh` create local clusters; nothing they produce belongs in Git.
 - Do not run `scripts/cleanup.sh` or `kubectl delete namespace` against a cluster that has data you did not create. It removes the namespaces this project deploys into.
-- `scripts/deploy.sh` is the only supported apply path: it applies `k8s/app`, `k8s/alerting` and `k8s/monitoring` with `kubectl apply -k`, waits on rollout, then applies the `k8s/logging` files one by one (Elasticsearch first, waiting for it before Logstash/Kibana/Fluent Bit). Do not hand-apply individual files out of order.
+- `scripts/deploy.sh` is the only supported apply path: it applies `k8s/app`, `k8s/alerting` and `k8s/monitoring` with `kubectl apply -k`, waits on rollout, then applies the `k8s/logging` files one by one by default (Elasticsearch first, waiting for it before Logstash/Kibana/Fluent Bit). `DEPLOY_LOGGING=false` explicitly skips the logging stack for resource-limited local labs; use `VERIFY_LOGGING=false` for the corresponding verification. Do not hand-apply individual files out of order.
 - Keep the manifests Kustomize-first. A new loose YAML at the repo root or inside a directory without a `kustomization.yaml` entry is invisible to `deploy.sh` and therefore dead.
 - The dashboard JSON stays valid JSON and keeps its panel `expr` values pointing at metrics Prometheus actually scrapes (the app exposes `prometheus.io/scrape` and `prometheus.io/port` annotations on its Service).
 - Alert rules in `k8s/alerting/01-prometheus-alert-rules.yaml` must reference real metrics and a real `alertmanager` endpoint.

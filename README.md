@@ -139,7 +139,13 @@ cd kubernetes-monitoring-stack
 ./scripts/setup-minikube.sh
 ```
 
-This starts Minikube with enough CPU and memory, then enables ingress and metrics-server.
+This starts Minikube with 4 CPUs and 8192 MB of memory by default, enables ingress and metrics-server, and waits for both addons. On a lower-memory workstation, choose resources appropriate for your machine and use the core-only deployment below:
+
+```bash
+MINIKUBE_CPUS=2 MINIKUBE_MEMORY=4096 ./scripts/setup-minikube.sh
+```
+
+`MINIKUBE_DRIVER` defaults to `docker` and can be overridden if needed.
 
 ## Build the Demo Application Image
 
@@ -167,6 +173,15 @@ eval $(minikube docker-env -u)
 ```bash
 ./scripts/deploy.sh
 ```
+
+The default deploys the full monitoring and ELK logging stack. For a smaller local lab, the core monitoring stack can be deployed and verified independently:
+
+```bash
+DEPLOY_LOGGING=false ./scripts/deploy.sh
+VERIFY_LOGGING=false ./scripts/verify.sh
+```
+
+Run `./scripts/deploy.sh` and `./scripts/verify.sh` again to include ELK when the cluster has sufficient resources.
 
 Manual deployment order:
 
@@ -202,7 +217,7 @@ Open:
 | Prometheus | http://localhost:9090 | none |
 | Grafana | http://localhost:3000 | `admin` / password from the `grafana-admin` Secret (created by `scripts/deploy.sh`; set `GRAFANA_ADMIN_PASSWORD` before first deploy to choose it, or retrieve it with kubectl) |
 | Alertmanager | http://localhost:9093 | none |
-| Kibana | http://localhost:5601 | none |
+| Kibana | http://localhost:5601 (when the logging service is deployed) | none |
 
 > Grafana's admin password is stored in the `grafana-admin` Secret created by `scripts/deploy.sh` on first deploy. Set `GRAFANA_ADMIN_PASSWORD` before first deploy to choose it, or retrieve it with `kubectl get secret grafana-admin -n observability -o jsonpath='{.data.password}' | base64 -d`. Keep it private before exposing Grafana beyond your own machine.
 
@@ -349,7 +364,7 @@ kubectl logs -n observability deploy/alert-webhook -f
 
 ## ELK Logging
 
-The logging stack is deployed in `k8s/logging`.
+The logging stack is defined in `k8s/logging` and deployed by default. Skip it explicitly for a core-only local environment using `DEPLOY_LOGGING=false`.
 
 Flow:
 

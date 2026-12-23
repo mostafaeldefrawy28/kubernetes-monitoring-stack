@@ -5,6 +5,11 @@ APP_TIMEOUT="${APP_TIMEOUT:-300s}"
 CORE_TIMEOUT="${CORE_TIMEOUT:-300s}"
 ELASTIC_TIMEOUT="${ELASTIC_TIMEOUT:-1200s}"
 KIBANA_TIMEOUT="${KIBANA_TIMEOUT:-1200s}"
+DEPLOY_LOGGING="${DEPLOY_LOGGING:-true}"
+if [[ "$DEPLOY_LOGGING" != true && "$DEPLOY_LOGGING" != false ]]; then
+  echo "DEPLOY_LOGGING must be true or false." >&2
+  exit 1
+fi
 
 rollout() {
   local target="$1"
@@ -33,6 +38,11 @@ rollout deployment/prometheus observability "$CORE_TIMEOUT"
 rollout deployment/grafana observability "$CORE_TIMEOUT"
 rollout deployment/kube-state-metrics observability "$CORE_TIMEOUT"
 rollout daemonset/node-exporter observability "$CORE_TIMEOUT"
+
+if [[ "$DEPLOY_LOGGING" == false ]]; then
+  echo "Core monitoring stack deployed. ELK logging was skipped at your request."
+  exit 0
+fi
 
 kubectl apply -f k8s/logging/00-namespace.yaml
 kubectl apply -f k8s/logging/01-elasticsearch.yaml
