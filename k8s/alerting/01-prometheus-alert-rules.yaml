@@ -31,9 +31,9 @@ data:
           - alert: DemoApplicationHighErrorRate
             expr: |
               (
-                sum(rate(http_requests_total{namespace="demo", app="observability-demo", http_status=~"5.."}[5m]))
+                (sum(rate(http_requests_total{job="kubernetes-pods", namespace="demo", app="observability-demo", http_status=~"5.."}[5m])) or vector(0))
                 /
-                clamp_min(sum(rate(http_requests_total{namespace="demo", app="observability-demo"}[5m])), 1)
+                clamp_min(sum(rate(http_requests_total{job="kubernetes-pods", namespace="demo", app="observability-demo"}[5m])), 0.000001)
               ) > 0.05
             for: 2m
             labels:
@@ -44,7 +44,7 @@ data:
               description: More than 5 percent of demo application requests are returning 5xx responses.
 
           - alert: DemoApplicationHighCpuUsage
-            expr: sum(rate(container_cpu_usage_seconds_total{namespace="demo", pod=~"observability-demo-.*", container!="", image!=""}[5m])) by (pod) > 0.35
+            expr: (sum by (pod) (rate(container_cpu_usage_seconds_total{namespace="demo", pod=~"observability-demo-.*", container!="", container!="POD", image!=""}[5m])) or sum by (pod) (rate(container_cpu_usage_seconds_total{namespace="demo", pod=~"observability-demo-.*", container=""}[5m]))) > 0.35
             for: 3m
             labels:
               severity: warning
@@ -54,7 +54,7 @@ data:
               description: Pod {{ $labels.pod }} is using more than 0.35 CPU cores for at least three minutes.
 
           - alert: DemoApplicationHighMemoryUsage
-            expr: sum(container_memory_working_set_bytes{namespace="demo", pod=~"observability-demo-.*", container!="", image!=""}) by (pod) / 1024 / 1024 > 400
+            expr: (sum by (pod) (container_memory_working_set_bytes{namespace="demo", pod=~"observability-demo-.*", container!="", container!="POD", image!=""}) or sum by (pod) (container_memory_working_set_bytes{namespace="demo", pod=~"observability-demo-.*", container=""})) / 1024 / 1024 > 400
             for: 3m
             labels:
               severity: warning

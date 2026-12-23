@@ -286,11 +286,11 @@ Useful PromQL:
 ```promql
 up
 up{namespace="demo"}
-app_up{namespace="demo", app="observability-demo"}
-sum(rate(http_requests_total{namespace="demo", app="observability-demo"}[5m])) by (endpoint, http_status)
-sum(rate(http_requests_total{namespace="demo", app="observability-demo", http_status=~"5.."}[5m]))
-sum(rate(container_cpu_usage_seconds_total{namespace="demo", pod=~"observability-demo-.*", container!="", image!=""}[5m])) by (pod)
-sum(container_memory_working_set_bytes{namespace="demo", pod=~"observability-demo-.*", container!="", image!=""}) by (pod)
+app_up{job="kubernetes-pods", namespace="demo", app="observability-demo"}
+sum(rate(http_requests_total{job="kubernetes-pods", namespace="demo", app="observability-demo"}[5m])) by (endpoint, http_status)
+sum(rate(http_requests_total{job="kubernetes-pods", namespace="demo", app="observability-demo", http_status=~"5.."}[5m]))
+(sum by (pod) (rate(container_cpu_usage_seconds_total{namespace="demo", pod=~"observability-demo-.*", container!="", container!="POD", image!=""}[5m])) or sum by (pod) (rate(container_cpu_usage_seconds_total{namespace="demo", pod=~"observability-demo-.*", container=""}[5m])))
+(sum by (pod) (container_memory_working_set_bytes{namespace="demo", pod=~"observability-demo-.*", container!="", container!="POD", image!=""}) or sum by (pod) (container_memory_working_set_bytes{namespace="demo", pod=~"observability-demo-.*", container=""}))
 sum(increase(kube_pod_container_status_restarts_total{namespace="demo"}[15m])) by (pod)
 kube_deployment_status_replicas_available{namespace="demo", deployment="observability-demo"}
 ```
@@ -313,12 +313,12 @@ Dashboard panels:
 
 | Panel | Query | Meaning |
 | --- | --- | --- |
-| Cluster CPU Usage by Namespace | `sum(rate(container_cpu_usage_seconds_total{container!="", image!=""}[5m])) by (namespace)` | Shows CPU cores consumed per namespace |
-| Cluster Memory Usage by Namespace | `sum(container_memory_working_set_bytes{container!="", image!=""}) by (namespace)` | Shows active memory usage |
+| Cluster CPU Usage by Namespace | `sum by (namespace) (sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{namespace!="", pod!="", container!="", container!="POD", image!=""}[5m])) or sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{namespace!="", pod!="", container=""}[5m])))` | Shows CPU cores consumed per namespace |
+| Cluster Memory Usage by Namespace | `sum by (namespace) (sum by (namespace, pod) (container_memory_working_set_bytes{namespace!="", pod!="", container!="", container!="POD", image!=""}) or sum by (namespace, pod) (container_memory_working_set_bytes{namespace!="", pod!="", container=""}))` | Shows active memory usage |
 | Pod Restarts | `sum(increase(kube_pod_container_status_restarts_total{namespace="demo"}[15m])) by (pod)` | Detects crashing or unstable pods |
-| Application Request Rate | `sum(rate(http_requests_total{namespace="demo", app="observability-demo"}[5m])) by (endpoint, http_status)` | Shows traffic and status-code split |
+| Application Request Rate | `sum(rate(http_requests_total{job="kubernetes-pods", namespace="demo", app="observability-demo"}[5m])) by (endpoint, http_status)` | Shows traffic and status-code split |
 | Application Error Rate | 5xx request ratio query | Shows whether users are seeing failures |
-| Service Availability | `min(app_up{namespace="demo", app="observability-demo"})` | Shows whether health checks report healthy |
+| Service Availability | `min(app_up{job="kubernetes-pods", namespace="demo", app="observability-demo"})` | Shows whether health checks report healthy |
 
 ## Alertmanager
 
@@ -554,6 +554,51 @@ Kibana has no logs:
 kubectl logs -n observability ds/fluent-bit
 kubectl logs -n observability deploy/logstash
 kubectl exec -n observability statefulset/elasticsearch -- curl -s localhost:9200/_cat/indices
+```
+
+## Local runtime evidence
+
+On December 23, 2026, the core stack ran in a dedicated Minikube v1.38.1 profile using the Docker driver, Kubernetes v1.35.1, four CPUs and 4096 MiB of memory. ELK logging was explicitly skipped to fit the local resource budget.
+
+- Both application replicas and all core monitoring and alerting workloads completed their rollouts. The application health and Prometheus readiness endpoints returned HTTP 200.
+- The documented verification script completed and the metrics-server API became available after its initial warm-up. `kubectl top pods -n demo` returned CPU and memory observations for both application pods.
+- Prometheus reported 11 active scrape targets up, including four demo targets across the pod and service discovery jobs. The traffic script ran twice with 60 request batches each, including intermittent intentional HTTP 500 responses.
+- Live Prometheus queries returned data for all six Grafana panels after updating the CPU and memory queries to handle pod-level cAdvisor metrics on Minikube. Metric queries prefer labeled container series per pod and fall back to pod-level series to avoid double-counting. App request and error calculations use the pod scrape job so service discovery does not count the same endpoint twice.
+- `promtool check rules` found all six alert rules valid. Alert delivery and the ELK path remain separate runtime checks.
+
+**Grafana, populated CPU, memory, application traffic, error and availability panels**
+
+![Live Grafana Kubernetes Observability Stack](docs/screenshots/grafana-dashboard.png)
+
+**Prometheus, all 11 scrape targets up**
+
+![Live Prometheus target status](docs/screenshots/prometheus-targets.png)
+
+### Reproduce the core-stack run
+
+Use an isolated kubeconfig and profile. From the repository root:
+
+```bash
+export KUBECONFIG="$(mktemp -d)/kubeconfig"
+minikube start -p codex-round6-evidence --driver=docker --cpus=4 --memory=4096 --kubernetes-version=v1.35.1
+minikube -p codex-round6-evidence addons enable ingress
+minikube -p codex-round6-evidence addons enable metrics-server
+kubectl rollout status deployment/ingress-nginx-controller -n ingress-nginx --timeout=180s
+kubectl rollout status deployment/metrics-server -n kube-system --timeout=180s
+
+bash scripts/build-image.sh
+minikube -p codex-round6-evidence image load observability-demo:1.0.0
+DEPLOY_LOGGING=false APP_TIMEOUT=600s CORE_TIMEOUT=600s bash scripts/deploy.sh
+VERIFY_LOGGING=false bash scripts/verify.sh
+kubectl top pods -n demo
+```
+
+Allow metrics-server and Prometheus several scrape intervals to warm up if needed. Use the same isolated `KUBECONFIG` in each terminal. Start the three port-forwards below in separate terminals, then run `BASE_URL=http://127.0.0.1:15000 REQUESTS=60 bash scripts/generate-traffic.sh` in a separate shell. Open the Prometheus targets page and the provisioned **Kubernetes Observability Stack** Grafana dashboard using the local port-forwards and the existing Grafana Secret procedure above. Use a recent time range and allow the charts to populate.
+
+```bash
+kubectl port-forward -n observability svc/prometheus 19090:9090
+kubectl port-forward -n observability svc/grafana 13000:3000
+kubectl port-forward -n demo svc/observability-demo 15000:80
 ```
 
 ## Validation / CI

@@ -49,7 +49,7 @@ data:
           "fieldConfig": {"defaults": {"unit": "cores"}, "overrides": []},
           "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
           "id": 1,
-          "targets": [{"expr": "sum(rate(container_cpu_usage_seconds_total{container!=\"\", image!=\"\"}[5m])) by (namespace)", "legendFormat": "{{ namespace }}", "refId": "A"}],
+          "targets": [{"expr": "sum by (namespace) (sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{namespace!=\"\", pod!=\"\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) or sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{namespace!=\"\", pod!=\"\", container=\"\"}[5m])))", "legendFormat": "{{ namespace }}", "refId": "A"}],
           "title": "Cluster CPU Usage by Namespace",
           "type": "timeseries"
         },
@@ -58,7 +58,7 @@ data:
           "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
           "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
           "id": 2,
-          "targets": [{"expr": "sum(container_memory_working_set_bytes{container!=\"\", image!=\"\"}) by (namespace)", "legendFormat": "{{ namespace }}", "refId": "A"}],
+          "targets": [{"expr": "sum by (namespace) (sum by (namespace, pod) (container_memory_working_set_bytes{namespace!=\"\", pod!=\"\", container!=\"\", container!=\"POD\", image!=\"\"}) or sum by (namespace, pod) (container_memory_working_set_bytes{namespace!=\"\", pod!=\"\", container=\"\"}))", "legendFormat": "{{ namespace }}", "refId": "A"}],
           "title": "Cluster Memory Usage by Namespace",
           "type": "timeseries"
         },
@@ -76,7 +76,7 @@ data:
           "fieldConfig": {"defaults": {"unit": "reqps"}, "overrides": []},
           "gridPos": {"h": 7, "w": 8, "x": 8, "y": 8},
           "id": 4,
-          "targets": [{"expr": "sum(rate(http_requests_total{namespace=\"demo\", app=\"observability-demo\"}[5m])) by (endpoint, http_status)", "legendFormat": "{{ endpoint }} {{ http_status }}", "refId": "A"}],
+          "targets": [{"expr": "sum(rate(http_requests_total{job=\"kubernetes-pods\", namespace=\"demo\", app=\"observability-demo\"}[5m])) by (endpoint, http_status)", "legendFormat": "{{ endpoint }} {{ http_status }}", "refId": "A"}],
           "title": "Application Request Rate",
           "type": "timeseries"
         },
@@ -85,7 +85,7 @@ data:
           "fieldConfig": {"defaults": {"max": 100, "min": 0, "unit": "percent"}, "overrides": []},
           "gridPos": {"h": 7, "w": 4, "x": 16, "y": 8},
           "id": 5,
-          "targets": [{"expr": "100 * sum(rate(http_requests_total{namespace=\"demo\", app=\"observability-demo\", http_status=~\"5..\"}[5m])) / clamp_min(sum(rate(http_requests_total{namespace=\"demo\", app=\"observability-demo\"}[5m])), 1)", "legendFormat": "5xx %", "refId": "A"}],
+          "targets": [{"expr": "100 * (sum(rate(http_requests_total{job=\"kubernetes-pods\", namespace=\"demo\", app=\"observability-demo\", http_status=~\"5..\"}[5m])) or vector(0)) / clamp_min(sum(rate(http_requests_total{job=\"kubernetes-pods\", namespace=\"demo\", app=\"observability-demo\"}[5m])), 0.000001)", "legendFormat": "5xx %", "refId": "A"}],
           "title": "Application Error Rate",
           "type": "gauge"
         },
@@ -94,7 +94,7 @@ data:
           "fieldConfig": {"defaults": {}, "overrides": []},
           "gridPos": {"h": 7, "w": 4, "x": 20, "y": 8},
           "id": 6,
-          "targets": [{"expr": "min(app_up{namespace=\"demo\", app=\"observability-demo\"})", "legendFormat": "app_up", "refId": "A"}],
+          "targets": [{"expr": "min(app_up{job=\"kubernetes-pods\", namespace=\"demo\", app=\"observability-demo\"})", "legendFormat": "app_up", "refId": "A"}],
           "title": "Service Availability",
           "type": "stat"
         }
