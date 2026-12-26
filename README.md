@@ -432,7 +432,7 @@ marker="round7-elk-evidence-$(date -u +%Y%m%d%H%M%S)"
 curl -sS -w '\nHTTP %{http_code}\n' "http://127.0.0.1:15000/error?status=500&type=$marker"
 curl -fsS 'http://127.0.0.1:19600/_node/stats/pipelines?filter_path=pipelines.main.events'
 curl -fsSG 'http://127.0.0.1:19200/kubernetes-logs-*/_search' \
-  --data-urlencode "q=log:"$marker"" --data-urlencode 'pretty=true'
+  --data-urlencode "q=log:\"$marker\"" --data-urlencode 'pretty=true'
 ```
 
 After the next flush and index refresh, open `http://127.0.0.1:15601/app/discover` with the `kubernetes-logs-*` data view. Select the last 30 minutes and search for `log : "YOUR_MARKER"`, substituting the marker just generated.
