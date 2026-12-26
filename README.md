@@ -402,6 +402,41 @@ stream: "stderr"
 
 Logs help during incidents because they show context that metrics do not: request path, error type, status code, restart messages, stack traces, and timestamps that can be correlated with Prometheus alerts and Grafana graphs.
 
+### Verified log ingestion on Minikube — December 26, 2026
+
+The full logging path ran on the existing single-node Docker-backed Minikube v1.38.1 profile with Kubernetes v1.35.1 and a 6 GiB container memory limit. Elasticsearch, Logstash and Kibana used 8.15.2 and Fluent Bit used 3.1.9. The first deployment on December 23 reached the Kibana progress deadline. After restarting the same profile, all four logging workloads were ready and `VERIFY_LOGGING=true bash scripts/verify.sh` completed. Kibana returned HTTP 200 and the single-node Elasticsearch cluster was yellow.
+
+A deliberate HTTP 500 from the demo generated a unique marker. Fluent Bit forwarded the line to Logstash, which added `application_error` and `http_5xx` tags and the `demo` namespace. Elasticsearch returned one matching document in `kubernetes-logs-2026.12.26` and Kibana Discover showed the same message. The [query and observed result](docs/screenshots/elk-ingestion.json) include aggregate Logstash pipeline counters before and after the request. The counts include background traffic.
+
+[Elasticsearch search result](docs/screenshots/elasticsearch-demo-log.png) · [Kibana Discover](docs/screenshots/kibana-demo-logs.png)
+
+To reproduce, use the isolated Minikube context and load the demo image as described above. Allow the JVM services to warm up before verifying. The local manifests disable Elastic security and use ephemeral Elasticsearch storage. Keep the port forwards on loopback.
+
+```bash
+DEPLOY_LOGGING=true ELASTIC_TIMEOUT=1200s KIBANA_TIMEOUT=1200s bash scripts/deploy.sh
+kubectl wait -n observability --for=condition=Ready pod -l app=kibana --timeout=450s
+VERIFY_LOGGING=true bash scripts/verify.sh
+```
+
+With the same kubeconfig in separate terminals, run each port forward separately.
+
+```bash
+kubectl port-forward -n demo svc/observability-demo 15000:80
+kubectl port-forward -n observability pod/elasticsearch-0 19200:9200
+kubectl port-forward -n observability deploy/logstash 19600:9600
+kubectl port-forward -n observability deploy/kibana 15601:5601
+```
+
+```bash
+marker="round7-elk-evidence-$(date -u +%Y%m%d%H%M%S)"
+curl -sS -w '\nHTTP %{http_code}\n' "http://127.0.0.1:15000/error?status=500&type=$marker"
+curl -fsS 'http://127.0.0.1:19600/_node/stats/pipelines?filter_path=pipelines.main.events'
+curl -fsSG 'http://127.0.0.1:19200/kubernetes-logs-*/_search' \
+  --data-urlencode "q=log:\"$marker\"" --data-urlencode 'pretty=true'
+```
+
+After the next flush and index refresh, open `http://127.0.0.1:15601/app/discover` with the `kubernetes-logs-*` data view. Select the last 30 minutes and search for `log : "YOUR_MARKER"`, substituting the marker just generated.
+
 ## Incident Simulation
 
 Run port-forwarding first:
