@@ -1,0 +1,55 @@
+{
+  "marker": "round7-elk-evidence-20261226003312",
+  "demo_http_status": 500,
+  "query": {
+    "size": 5,
+    "query": {
+      "multi_match": {
+        "query": "round7-elk-evidence-20261226003312",
+        "type": "phrase",
+        "fields": [
+          "log",
+          "message"
+        ]
+      }
+    },
+    "_source": [
+      "@timestamp",
+      "log",
+      "message",
+      "kubernetes_namespace",
+      "kubernetes_pod",
+      "kubernetes_container",
+      "observability_project",
+      "tags"
+    ]
+  },
+  "total": {
+    "value": 1,
+    "relation": "eq"
+  },
+  "index": "kubernetes-logs-2026.12.26",
+  "document": {
+    "kubernetes_container": "app",
+    "observability_project": "kubernetes-monitoring-stack",
+    "kubernetes_namespace": "demo",
+    "log": "2026-12-26 00:33:12,546 ERROR observability-demo simulated application error status=500 error_type=round7-elk-evidence-20261226003312",
+    "tags": [
+      "application_error",
+      "http_5xx"
+    ],
+    "@timestamp": "2026-12-26T00:33:12.548044Z",
+    "kubernetes_pod": "observability-demo-6f7f6c7bdb-b9nx9"
+  },
+  "logstash_before": {
+    "in": 66,
+    "out": 0,
+    "filtered": 0
+  },
+  "logstash_after": {
+    "in": 119,
+    "out": 119,
+    "filtered": 119
+  },
+  "elasticsearch_health": "yellow"
+}
