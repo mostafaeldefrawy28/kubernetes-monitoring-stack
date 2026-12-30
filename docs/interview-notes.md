@@ -1,7 +1,5 @@
 # CV and interview notes
 
-> Review the CV draft against actual lab evidence before publishing. The existing 30 percent troubleshooting estimate requires timed validation.
-
 ## CV Bullet Points
 
 - Built a local Kubernetes observability platform using Prometheus, Grafana, Alertmanager, Elasticsearch, Logstash, Kibana, Fluent Bit, Docker, and Kind/Minikube.
@@ -10,7 +8,7 @@
 - Created Grafana dashboards for cluster CPU/memory usage, pod restarts, request rate, error rate, and service availability.
 - Implemented alert rules and Alertmanager routing for pod downtime, unavailable services, high CPU, high memory, restarts, and HTTP 5xx error rates.
 - Deployed a centralized logging pipeline using Fluent Bit, Logstash, Elasticsearch, and Kibana to investigate application and Kubernetes container logs.
-- Simulated incident scenarios and improved the troubleshooting workflow by approximately 30 percent in a lab setting through centralized metrics, dashboards, logs, and alerting.
+- Automated an 80-request HTTP 500 incident drill on Minikube and verified Prometheus alert transitions and Alertmanager webhook delivery. The lab recorded firing at 166 seconds and resolution at 344 seconds at the receiver.
 
 ## Interview Preparation
 

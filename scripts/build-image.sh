@@ -13,7 +13,7 @@ if [[ -z "${DOCKER_CONFIG:-}" && -f "${HOME}/.docker/config.json" ]] && grep -q 
   echo "Using temporary Docker config without the Docker Desktop credential helper."
 fi
 
-IMAGE="${IMAGE:-observability-demo:1.0.0}"
+IMAGE="${IMAGE:-observability-demo:1.0.1}"
 KIND_CLUSTER="${KIND_CLUSTER:-observability-lab}"
 
 docker build -f docker/Dockerfile -t "$IMAGE" .

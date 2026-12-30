@@ -19,8 +19,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Python app compiles
-        run: python3 -m py_compile app/app.py
+      - name: Python app and alert verifier compile
+        run: python3 -m py_compile app/app.py app/gunicorn.conf.py scripts/verify-alert.py
 
       - name: Dashboard JSON is valid
         run: python3 -m json.tool dashboards/kubernetes-observability-dashboard.json > /dev/null
@@ -54,3 +54,6 @@ jobs:
 
       - name: Demo image builds
         run: docker build -f docker/Dockerfile -t observability-demo:ci .
+
+      - name: Gunicorn workers expose a consistent HTTP error count
+        run: bash scripts/check-worker-metrics.sh observability-demo:ci
