@@ -21,7 +21,7 @@ spec:
     spec:
       containers:
         - name: app
-          image: observability-demo:1.0.0
+          image: observability-demo:1.0.1
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

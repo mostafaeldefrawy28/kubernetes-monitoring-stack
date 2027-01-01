@@ -156,15 +156,15 @@ MINIKUBE_CPUS=2 MINIKUBE_MEMORY=4096 ./scripts/setup-minikube.sh
 Manual Kind build/load commands:
 
 ```bash
-docker build -f docker/Dockerfile -t observability-demo:1.0.0 .
-kind load docker-image observability-demo:1.0.0 --name observability-lab
+docker build -f docker/Dockerfile -t observability-demo:1.0.1 .
+kind load docker-image observability-demo:1.0.1 --name observability-lab
 ```
 
 Manual Minikube build commands:
 
 ```bash
 eval $(minikube docker-env)
-docker build -f docker/Dockerfile -t observability-demo:1.0.0 .
+docker build -f docker/Dockerfile -t observability-demo:1.0.1 .
 eval $(minikube docker-env -u)
 ```
 
@@ -527,6 +527,28 @@ Observe:
 - `DemoApplicationHighErrorRate` can fire after the `for` duration
 - Kibana shows application error logs and `application_error` tags
 
+#### Verify the alert lifecycle
+
+On the isolated lab cluster, wait for the error-rate alert to clear and stop other traffic generators. Keep the demo port forward running. Use this command **instead of** the manual error simulation to run the drill and verify delivery.
+
+```bash
+kubectl port-forward -n demo svc/observability-demo 15000:80
+```
+
+In a second terminal with the same Kubernetes context:
+
+```bash
+BASE_URL=http://127.0.0.1:15000 python3 scripts/verify-alert.py
+```
+
+The script checks the Prometheus and Alertmanager APIs through the Kubernetes service proxy in `observability` and reads the local webhook logs. It waits for the first HTTP 500 counter sample before sending 80 requests. It requires Prometheus `pending` and `firing`, Alertmanager `active`, and both webhook notifications with the same fingerprint and start time. It exits with an error if a check fails or the alert has not cleared within nine minutes of the burst.
+
+The rule uses a five-minute rate window and requires more than 5% errors for two minutes. Let the window expire without restarting the app. ELK is optional for this drill.
+
+Each Gunicorn worker handles a share of the requests. Version 1.0.1 combines their counters and histograms in `/metrics` and reports the minimum health value across live workers. This prevents a scrape switching workers from looking like a counter reset. Rebuild and load the new image before redeploying.
+
+On December 31, 2026 (Cairo time), the core stack ran on Minikube v1.38.1 with Kubernetes v1.35.1. The verifier confirmed all 80 HTTP 500 responses. It observed Prometheus `pending` at 29 seconds, `firing` and Alertmanager `active` at 150 seconds, and webhook delivery at 166 seconds. The matching `resolved` notification arrived at 344 seconds. Both webhook POSTs returned HTTP 200. The alert cleared from both APIs and the two demo pods remained healthy without restarts. These elapsed times describe one lab run.
+
 ## Troubleshooting
 
 Check pods:
@@ -541,7 +563,7 @@ Image pull problems:
 
 ```bash
 docker images | grep observability-demo
-kind load docker-image observability-demo:1.0.0 --name observability-lab
+kind load docker-image observability-demo:1.0.1 --name observability-lab
 kubectl rollout restart deployment/observability-demo -n demo
 ```
 
@@ -622,7 +644,7 @@ kubectl rollout status deployment/ingress-nginx-controller -n ingress-nginx --ti
 kubectl rollout status deployment/metrics-server -n kube-system --timeout=180s
 
 bash scripts/build-image.sh
-minikube -p codex-round6-evidence image load observability-demo:1.0.0
+minikube -p codex-round6-evidence image load observability-demo:1.0.1
 DEPLOY_LOGGING=false APP_TIMEOUT=600s CORE_TIMEOUT=600s bash scripts/deploy.sh
 VERIFY_LOGGING=false bash scripts/verify.sh
 kubectl top pods -n demo
@@ -638,10 +660,10 @@ kubectl port-forward -n demo svc/observability-demo 15000:80
 
 ## Validation / CI
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and pull requests: the Flask app compiles, the dashboard JSON is valid, shell scripts pass syntax and ShellCheck, all Kubernetes YAML parses, every Kustomize overlay renders, and the demo image builds. To run the static checks locally, install ShellCheck and kubectl, then run:
+GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and pull requests. It compiles the Flask app and alert verifier, checks the dashboard JSON, validates shell scripts and Kubernetes YAML, renders all Kustomize overlays and builds the demo image. To run the static checks locally, install ShellCheck and kubectl, then run:
 
 ```bash
-python3 -m py_compile app/app.py
+python3 -m py_compile app/app.py app/gunicorn.conf.py scripts/verify-alert.py
 python3 -m json.tool dashboards/kubernetes-observability-dashboard.json >/dev/null
 for script in scripts/*.sh; do bash -n "$script" || exit $?; done
 shellcheck scripts/*.sh
@@ -653,6 +675,8 @@ for path in sorted(glob.glob("k8s/**/*.yaml", recursive=True)):
         list(yaml.safe_load_all(stream))
 PY
 for d in app alerting monitoring logging; do kubectl kustomize "k8s/$d" >/dev/null; done
+docker build -f docker/Dockerfile -t observability-demo:ci .
+bash scripts/check-worker-metrics.sh observability-demo:ci
 ```
 
 See [RUN_TEST.md](RUN_TEST.md) for the full run/test guide.

@@ -33,10 +33,15 @@ case "$SCENARIO" in
     ;;
   errors)
     for ((i = 0; i < 80; i++)); do
-      curl -s "$BASE_URL/error?status=500&type=incident-simulation" >/dev/null || true
+      status=$(curl --silent --show-error --max-time 5 --output /dev/null --write-out '%{http_code}' \
+        "$BASE_URL/error?status=500&type=incident-simulation")
+      if [[ "$status" != 500 ]]; then
+        echo "Request $((i + 1)) expected HTTP 500, received HTTP $status." >&2
+        exit 1
+      fi
       sleep 0.1
     done
-    echo "Generated HTTP 500 responses and error logs."
+    echo "Confirmed 80 HTTP 500 responses."
     ;;
   *)
     cat <<USAGE

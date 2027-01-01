@@ -361,18 +361,23 @@ Expected result:
 - Prometheus error-rate alert may fire
 - Kibana shows error logs
 
+To check delivery and recovery, wait for the error-rate alert to clear and run `python3 scripts/verify-alert.py` with the demo port forward still running. This command generates its own error burst. See the [alert lifecycle drill](README.md#verify-the-alert-lifecycle).
+
 ## 12. Local Validation Before Uploading
 
 Run these checks before pushing to GitHub (CI runs the same checks):
 
 ```bash
-python3 -m py_compile app/app.py
+python3 -m py_compile app/app.py app/gunicorn.conf.py scripts/verify-alert.py
 python3 -m json.tool dashboards/kubernetes-observability-dashboard.json >/dev/null
-bash -n scripts/*.sh
+for script in scripts/*.sh; do bash -n "$script" || exit $?; done
+shellcheck scripts/*.sh
 kubectl kustomize k8s/app >/tmp/kms-app.yaml
 kubectl kustomize k8s/alerting >/tmp/kms-alerting.yaml
 kubectl kustomize k8s/monitoring >/tmp/kms-monitoring.yaml
 kubectl kustomize k8s/logging >/tmp/kms-logging.yaml
+docker build -f docker/Dockerfile -t observability-demo:ci .
+bash scripts/check-worker-metrics.sh observability-demo:ci
 ```
 
 If a cluster is running, also test Kubernetes client-side dry run:
